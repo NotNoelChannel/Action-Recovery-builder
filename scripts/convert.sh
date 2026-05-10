@@ -30,14 +30,20 @@ else
 	echo "<manifest>" >> $manifest_path
 fi
 
-vars=( "remote" "repository" "target_path" "branch" "revision")
-
-for i in ${!vars[@]} ; do
-	value=$(grep "${vars[$i]}" "$file" | cut -d '"' -f4)
-	if [ "$value" != "" ]; then
-		declare -a ${vars[$i]}"_val"="( $value )"
-	fi
-done
+eval "$(awk -F'"' '
+	/remote/      { r = r " " $4 }
+	/repository/  { p = p " " $4 }
+	/target_path/ { t = t " " $4 }
+	/branch/      { b = b " " $4 }
+	/revision/    { v = v " " $4 }
+	END {
+		if (r != "") print "remote_val=(" r ")"
+		if (p != "") print "repository_val=(" p ")"
+		if (t != "") print "target_path_val=(" t ")"
+		if (b != "") print "branch_val=(" b ")"
+		if (v != "") print "revision_val=(" v ")"
+	}
+' "$file")"
 
 for i in {0..5}; do
 	if [ "${repository_val[$i]}" != "" ] && [ "${target_path_val[$i]}" != "" ]; then
